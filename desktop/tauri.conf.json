@@ -4,7 +4,7 @@
   "version": "2.1.0",
   "identifier": "com.empireledger.game",
   "build": {
-    "frontendDist": "../../../dist"
+    "frontendDist": "../dist"
   },
   "app": {
     "withGlobalTauri": true,

@@ -1,0 +1,30 @@
+{
+  "name": "tsbe-engine",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "TSBE \u2014 the lightweight cross-platform game engine. This package builds the React editor shell over the Rust core.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:studio": "vite build --config vite.studio.config.ts",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build:wasm": "sh core-rust/scripts/build-wasm.sh"
+  },
+  "dependencies": {
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.0.0"
+  }
+}

@@ -7,6 +7,7 @@ gameplay-csharp/**/bin/
 gameplay-csharp/**/obj/
 node_modules/
 dist/
+dist-studio/
 
 # Signing material stays on the release machine. The Android keystore and its
 # passwords live in keys/ and must never reach a public repo.

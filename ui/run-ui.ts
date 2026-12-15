@@ -18,9 +18,9 @@ type Group = keyof typeof RANGES;
 
 /** Components, menus and UX all live in the React surface under engine-shell. */
 const ROOTS: Record<Group, string> = {
-  components: '../../../engine-shell/ui-kit/components',
-  menus: '../../../engine-shell/ui-kit/menus',
-  ux: '../../../engine-shell/ui-kit/ux',
+  components: '../engine-shell/ui-kit/components',
+  menus: '../engine-shell/ui-kit/menus',
+  ux: '../engine-shell/ui-kit/ux',
 };
 
 const args = process.argv.slice(2);

@@ -64,7 +64,7 @@ on a Linux desktop and you'll get the same panels in a native frame.
 | Renderer | C++ | PBR with GGX, Smith-Schlick-GGX and Schlick Fresnel. Software reference rasteriser, plus OpenGL 3.2 and Vulkan 1.3 paths |
 | Gameplay | C# | Rules, combat, economy and the systems games actually call |
 | Gameplay fallback | Java | Same contracts on the JVM, plus the JNI bridge for Android |
-| Studio UI | React / TypeScript | Editor shell: launcher, scene list, inspector, viewport, settings |
+| Studio UI | React / TypeScript | Editor shell in `engine-shell/`: launcher, scene list, inspector, viewport, settings |
 | Native UI | Rust / egui | The same editor in a native window, no webview |
 | CLI | Rust | Headless runs, scene inspection, and the feature runners |
 | Desktop | Rust / Tauri | AppImage, EXE, APK and AAB packaging |
@@ -96,8 +96,24 @@ falls back to the CPU rasteriser instead of failing silently.
 
 ## Build it
 
-You need Rust stable, a C++20 compiler, the .NET SDK and JDK 21. Pick the parts
-you want — nothing here requires all four.
+You need Rust stable, a C++20 compiler, the .NET SDK, JDK 21 and Node 20+ for
+the editor. Pick the parts you want — nothing here requires all of them.
+
+**Editor — React shell (npm)**
+
+```bash
+npm install
+npm run dev        # http://localhost:3000/studio.html
+npm run build      # type-check, then bundle to dist/
+npm run test
+```
+
+Three pages are served from the same shell: `studio.html` is the Studio,
+`engine.html` is the engine surface and `ui.html` is the UI bench. `npm run
+build` type-checks with `tsc --noEmit` and writes `dist/`. The wasm core is
+committed under `engine-shell/wasm/`, so a fresh clone builds the editor
+without the Rust wasm toolchain; run `npm run build:wasm` when you change the
+core. For the Capacitor package, `npm run build:studio` writes `dist-studio/`.
 
 **Rust core, CLI and native UI**
 
@@ -145,9 +161,6 @@ render-cpp/tools/build_shaders.sh
 That script compiles the GLSL with `glslangValidator` and rewrites
 `render-cpp/shaders/embedded_shaders.hpp`. The compiled SPIR-V is committed, so a
 normal build never needs a shader compiler.
-
-There's no npm step in this repo yet. The React studio shell still lives in the
-game repo TSBE was extracted from, and moving it here is on the list.
 
 ## License
 

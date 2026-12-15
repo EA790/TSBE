@@ -94,7 +94,8 @@ function throws(fn: () => unknown, label: string, match?: string): void {
   throw new Error(`${label}: expected a throw`);
 }
 
-const root = fileURLToPath(new URL('../../../', import.meta.url));
+// The repository root, where .env.local lives.
+const root = fileURLToPath(new URL('../', import.meta.url));
 
 /* ----------------------------------------------------------------- fixtures */
 
