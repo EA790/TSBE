@@ -1,0 +1,19 @@
+[package]
+name = "tsbe-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "wasm-bindgen bridge over tsbe-core."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tsbe-core = { path = "../tsbe-core" }
+tsbe-engine = { path = "../tsbe-engine" }
+tsbe-physics = { path = "../tsbe-physics" }
+tsbe-nav = { path = "../tsbe-nav" }
+tsbe-studio = { path = "../tsbe-studio" }
+# Must match the wasm-bindgen CLI pinned in scripts/build-wasm.sh.
+wasm-bindgen = "=0.2.130"

@@ -1,0 +1,4 @@
+{
+  "extends": "./ui/tsconfig.json",
+  "include": ["ui/**/*.ts", "ux/**/*.ts", "web/**/*.ts", "portfolio/**/*.ts"]
+}

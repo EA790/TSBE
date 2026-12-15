@@ -1,0 +1,14 @@
+[package]
+name = "tsbe-gpu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "wgpu renderer for the TSBE core: pipelines, buffers, draw submission."
+
+[dependencies]
+tsbe-core = { path = "../tsbe-core" }
+wgpu.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pollster = "0.4"

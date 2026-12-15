@@ -1,0 +1,12 @@
+[package]
+name = "tsbe-nav"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Recast navmesh plus grid A* fallback for the TSBE core."
+
+[dependencies]
+tsbe-core = { path = "../tsbe-core" }
+rerecast.workspace = true
+glam = "0.33"

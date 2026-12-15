@@ -1,0 +1,14 @@
+[package]
+name = "tsbe-studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "TSBE Studio: modelling, scene authoring, rendering, animation, asset pipeline and gameplay systems"
+
+[dependencies]
+tsbe-core = { path = "../tsbe-core" }
+
+[[bin]]
+name = "tsbe"
+path = "src/bin/tsbe.rs"

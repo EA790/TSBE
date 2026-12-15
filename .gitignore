@@ -1,0 +1,24 @@
+# Build output
+core-rust/target/
+core-rust/pkg/
+render-cpp/build/
+gameplay-java/build/
+gameplay-csharp/**/bin/
+gameplay-csharp/**/obj/
+node_modules/
+dist/
+
+# Signing material stays on the release machine. The Android keystore and its
+# passwords live in keys/ and must never reach a public repo.
+keys/
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# Editors and OS noise
+.DS_Store
+*.log
+.idea/
+.vscode/

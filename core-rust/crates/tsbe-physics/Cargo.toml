@@ -1,0 +1,11 @@
+[package]
+name = "tsbe-physics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Rapier-backed rigid body world for the TSBE core."
+
+[dependencies]
+tsbe-core = { path = "../tsbe-core" }
+rapier3d.workspace = true

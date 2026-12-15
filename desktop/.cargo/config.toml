@@ -1,0 +1,5 @@
+# Keep build output out of the project. A Tauri release tree is tens of
+# thousands of files; leaving it beside the source would blow the workspace file
+# budget and make every dev-server watcher crawl it.
+[build]
+target-dir = "/home/ubuntu/.cache/freecode-deps/cargo-target/tsbe-desktop"

@@ -1,0 +1,11 @@
+[package]
+name = "tsbe-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Deterministic game core: physics, navigation, scene building and AI."
+
+[dependencies]
+
+[dev-dependencies]

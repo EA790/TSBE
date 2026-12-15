@@ -1,0 +1,13 @@
+[package]
+name = "tsbe-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Feature registry that ties every core subsystem together."
+
+[dependencies]
+tsbe-features = { path = "../tsbe-features" }
+tsbe-core = { path = "../tsbe-core" }
+tsbe-physics = { path = "../tsbe-physics" }
+tsbe-nav = { path = "../tsbe-nav" }

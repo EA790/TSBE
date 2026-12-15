@@ -1,0 +1,5 @@
+# Keep build output out of the project: Cargo's target tree is tens of thousands
+# of files, which blows past the workspace file budget and exhausts the OS
+# inotify limit for any dev server watching the project.
+[build]
+target-dir = "/home/ubuntu/.cache/freecode-deps/cargo-target/tsbe"
