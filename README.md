@@ -162,6 +162,44 @@ That script compiles the GLSL with `glslangValidator` and rewrites
 `render-cpp/shaders/embedded_shaders.hpp`. The compiled SPIR-V is committed, so a
 normal build never needs a shader compiler.
 
+## Native UI host and viewport HUD
+
+`editor_settings.json` carries `ui_host = "webview" | "native"`. When it says
+`native`, the Studio draws with the Rust/egui screen instead of React.
+
+- **Desktop (Windows/Linux).** `tsbe_native_ui::launch::resolve()` reads the
+  setting before a window exists, and the Tauri shell (`desktop/src/main.rs`)
+  starts the native screen instead of a webview. From the settings panel,
+  "Launch native UI" calls `save_host_settings` (validates with
+  `EditorSettings::from_json` and atomically writes the launcher's settings
+  file) and then `open_native_ui`, which respawns the binary with `--native-ui`
+  and exits the webview process. A missing or malformed file falls back to the
+  webview with a reason in the log.
+- **Android.** `tsbe-native-ui` builds as a `cdylib` with the `jni` feature
+  (`--no-default-features --features jni`). `src/jni_bridge.rs` exports
+  `nativeCreate`, `nativeFrame` (RGBA bytes), `nativeTouch`, `nativeDestroy`,
+  `nativeMemoryMb` and `nativeLastError` for
+  `com.empireledger.game.TsbeNativeHost`. The Java side lives in
+  `core-rust/crates/tsbe-native-ui/android/com/empireledger/game/TsbeNativeHostPlugin.java`:
+  it loads `libtsbe_native_ui.so`, blits frames into a bitmap over the
+  Capacitor webview at ≤ 30 fps and forwards touches. If the library is absent
+  the plugin reports `available: false` and the webview stays in use. The NDK
+  cross-compile needs `cargo-ndk`; the JNI handle rules are unit-tested on the
+  host with `cargo test -p tsbe-native-ui --lib --features jni`.
+- **Plain browser.** The choice is saved and the desktop/Android build picks it
+  up on the next start.
+
+The viewport HUD reads `FPS · Frame ms · Triangles · RAM MB`. RAM is memory the
+app is using now, never `navigator.deviceMemory` (installed RAM): native
+process RSS via `process_memory_mb` (Tauri, sysinfo) or the Android plugin,
+otherwise `performance.memory.usedJSHeapSize` plus the wasm linear memory from
+`studio_memory_json`, otherwise the wasm heap alone, otherwise a dash. It is
+sampled every 2 s, not per frame. `ui-kit/studio/memory.ts` holds the pure
+helpers and `tests/studio-memory.test.ts` covers the selection order.
+
+Release signing material (`keys/tsbe-release.jks`, `keys/keystore.properties`)
+is gitignored and never committed.
+
 ## License
 
 Dual licensed under either of

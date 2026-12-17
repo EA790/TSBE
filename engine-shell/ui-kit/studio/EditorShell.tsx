@@ -30,6 +30,7 @@ import {
   sessionTransform,
   sessionUndo,
   sessionVisible,
+  studioMemoryMb,
   type InspectorState,
   type NodeKind,
   type ProfileState,
@@ -39,6 +40,8 @@ import { studioAudio, type StudioAudio } from '../../core-bridge';
 import { download, type StudioPage } from './model';
 import type { DeviceMeasure } from './gpu';
 import { viewportHint } from './copy';
+import { detectEnvironment, nativeRamReader } from './host-launch';
+import { browserRam, hudCells, type RamReading } from './memory';
 import { ProfileChip, StatusBar } from './StudioApp';
 import { BOTTOM_TABS, BottomDock, type BottomTab } from './BottomDock';
 import { Hierarchy } from './Hierarchy';
@@ -83,7 +86,7 @@ export function EditorShell({
   const [profile, setProfile] = useState<ProfileState | null>(null);
   const [gpu, setGpu] = useState('');
   const [budget, setBudget] = useState<number | null>(null);
-  const [ram, setRam] = useState<number | null>(null);
+  const [ram, setRam] = useState<RamReading | null>(null);
   const [fileMenu, setFileMenu] = useState(false);
   const [playing, setPlaying] = useState(autoplay);
   const [sculpting, setSculpting] = useState(false);
@@ -195,8 +198,6 @@ export function EditorShell({
         if (!alive) return;
         loaded.current.clear();
         accept(fresh, fresh.selection !== null ? sessionInspector(fresh.selection) : undefined);
-        const memory = (navigator as { deviceMemory?: number }).deviceMemory;
-        setRam(typeof memory === 'number' ? Math.round(memory * 1024) : null);
         window.setTimeout(() => {
           if (surface.current?.renderer) setGpu(surface.current.renderer);
         }, 120);
@@ -208,6 +209,33 @@ export function EditorShell({
       alive = false;
     };
   }, [accept, startName]);
+
+  /*
+   * RAM for the HUD and profiler. Read on a 2 s timer, never per frame: the
+   * figure is app memory in use right now — desktop process RSS through Tauri
+   * (or the Android plugin), otherwise the JS heap plus the wasm heap the Rust
+   * core reports. `navigator.deviceMemory` is never used: that is installed
+   * RAM, not usage.
+   */
+  useEffect(() => {
+    let alive = true;
+    const environment = detectEnvironment(window);
+    const readNative = nativeRamReader(environment);
+    const sample = async () => {
+      const nativeMb = readNative ? await readNative() : null;
+      if (!alive) return;
+      const next = browserRam(window, studioMemoryMb(), nativeMb);
+      setRam((previous) =>
+        previous && previous.ramMb === next.ramMb && previous.source === next.source ? previous : next,
+      );
+    };
+    void sample();
+    const timer = window.setInterval(() => void sample(), 2000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   /* ------------------------------------------------------------- viewport */
 
@@ -250,7 +278,7 @@ export function EditorShell({
   }, [accept, fatal, syncMeshes]);
 
   // The scene graph is redrawn whenever the selection or visibility changes, so
-  // the gold selection glow follows the hierarchy without a render loop.
+  // the accent selection outline follows the hierarchy without a render loop.
   useEffect(() => {
     if (!scene) return;
     syncMeshes(scene);
@@ -469,6 +497,10 @@ export function EditorShell({
   const mode = sculpting ? 'sculpt' : 'select';
 
   const sculptTarget = useMemo(() => (scene && sculpting ? scene.sculptNode : null), [scene, sculpting]);
+
+  // `FPS · Frame ms · Triangles · RAM MB`, refreshed from measured stats and
+  // the 2 s RAM sample rather than a per-frame React state update.
+  const hud = hudCells(stats, ram?.ramMb ?? null);
 
   const canvasMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (!sculpting) return;
@@ -700,13 +732,21 @@ export function EditorShell({
           )}
           <div className="viewport-head">
             <span className="viewport-chip">{sculpting ? `Sculpt · ${brush}` : 'Viewport'}</span>
-            <span className="viewport-chip">
-              {stats ? `${stats.fps} fps · ${stats.frameMs} ms` : 'measuring…'}
+            <span
+              className="viewport-chip viewport-hud"
+              role="status"
+              aria-label="Viewport performance"
+              title={ram && ram.source !== 'none' ? `RAM: ${ram.label}` : 'RAM is not exposed by this host'}
+            >
+              <span>{hud.fps}</span>
+              <span aria-hidden="true">·</span>
+              <span>{hud.frame}</span>
+              <span aria-hidden="true">·</span>
+              <span>{hud.triangles}</span>
+              <span aria-hidden="true">·</span>
+              <span data-field="ram">{hud.ram}</span>
             </span>
-            <span className="viewport-chip">{stats ? `${stats.triangles.toLocaleString()} tris` : '—'}</span>
-            <span className="viewport-chip" data-tone="gold">
-              WebGL2
-            </span>
+            <span className="viewport-chip viewport-chip--api">WebGL2</span>
           </div>
 
           {sculpting && (
@@ -815,7 +855,7 @@ export function EditorShell({
           stats={stats}
           profile={profile}
           gpu={gpu}
-          ramMb={ram}
+          ram={ram}
           budget={budget}
           history={history.current}
           onCommand={runCommand}

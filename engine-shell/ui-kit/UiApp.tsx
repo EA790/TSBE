@@ -81,7 +81,7 @@ export function UiApp() {
 
       {error && (
         <Alert id="backend-error" label="Core unavailable" tone="bad">
-          {error}. Build the module with <code>sh core-rust/scripts/build-wasm.sh</code>.
+          {error}. Build the module with <code>sh _engine/TSBE/core-rust/scripts/build-wasm.sh</code>.
         </Alert>
       )}
 

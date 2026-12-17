@@ -42,6 +42,7 @@ type SessionModule = {
   studio_session_saved: () => string;
   studio_session_geometry: (id: number) => Float32Array;
   studio_session_open: (text: string) => string;
+  studio_memory_json: () => string;
 };
 
 let core: SessionModule | null = null;
@@ -247,6 +248,21 @@ export function sessionCommand(
 
 export function sessionProfile(samples: number[]): { ok: boolean; profile?: ProfileState } {
   return parse(call((m) => m.studio_session_profile(samples.join(' '))));
+}
+
+/**
+ * Memory the Rust core holds in this webview: the wasm linear memory size.
+ * `null` while the core is not loaded. The viewport adds this to the JS heap
+ * (when `performance.memory` exists) — see `memory.ts`.
+ */
+export function studioMemoryMb(): number | null {
+  if (!core) return null;
+  try {
+    const reply = parse<{ ok?: boolean; wasm_mb?: number }>(core.studio_memory_json());
+    return reply.ok && typeof reply.wasm_mb === 'number' ? reply.wasm_mb : null;
+  } catch {
+    return null;
+  }
 }
 
 export function sessionLog(level: string, text: string): SceneState {

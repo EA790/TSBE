@@ -105,7 +105,7 @@ export function App() {
       {mode === 'demo' && (
         <p className="notice">
           No Rust backend is loaded, so the numbers below are placeholders. Build the module with{' '}
-          <code>sh core-rust/scripts/build-wasm.sh</code> to run the real core.
+          <code>sh _engine/TSBE/core-rust/scripts/build-wasm.sh</code> to run the real core.
         </p>
       )}
 

@@ -229,6 +229,50 @@ fn open_native_ui() -> String {
     }
 }
 
+/// Validates and saves `editor_settings.json` where the launcher reads it
+/// (`launch::settings_path`), so switching `ui_host` in the panel takes effect
+/// on the next start even outside the browser's own storage.
+///
+/// Returns `{"ok":true,"plan":"native|webview","path":"..."}`; a refused
+/// document comes back as `Err` and leaves the previous file untouched.
+#[tauri::command]
+fn save_host_settings(text: String) -> Result<String, String> {
+    let path = tsbe_native_ui::launch::settings_path();
+    match tsbe_native_ui::launch::write_settings(&path, &text) {
+        Ok(plan) => Ok(format!(
+            "{{\"ok\":true,\"plan\":\"{}\",\"path\":\"{}\"}}",
+            plan.as_str(),
+            json_escape(&path.display().to_string())
+        )),
+        Err(error) => Err(error.0),
+    }
+}
+
+/// Minimal JSON string escaper for paths (Windows paths carry backslashes).
+fn json_escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Memory this app's process is using right now, as JSON:
+/// `{"ok":true,"ram_mb":123.4}`. The viewport HUD prefers this over
+/// `performance.memory` because it includes the webview and GPU buffers too.
+#[tauri::command]
+fn process_memory_mb() -> String {
+    tsbe_native_ui::memory::process_ram_json()
+}
+
 fn main() {
     if std::env::args().any(|arg| arg == "--self-test") {
         std::process::exit(self_test());
@@ -263,7 +307,9 @@ fn main() {
             submit_ui_command,
             take_result,
             core_info,
-            open_native_ui
+            open_native_ui,
+            save_host_settings,
+            process_memory_mb
         ])
         .setup(|app| {
             // Start the worker at launch so the first command is not paying for

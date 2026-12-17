@@ -50,6 +50,8 @@ pub mod profiler;
 pub mod settings;
 pub mod studio_session;
 pub mod terminal;
+/// The Rust-owned state behind the Studio workspace pages.
+pub mod workbench;
 
 // Part 5 — animation and mocap
 pub mod blendtree;

@@ -13,12 +13,16 @@
 //! only for focus, selection and the primary action.
 
 mod host;
+pub mod input;
+#[cfg(feature = "jni")]
+pub mod jni_bridge;
 pub mod launch;
+pub mod memory;
 mod paint;
 mod shell;
 mod theme;
 mod view;
-#[cfg(feature = "x11")]
+#[cfg(all(feature = "x11", not(target_os = "android")))]
 pub mod window;
 
 pub use host::{start_host, HostChoice, HostError, NativeHost};

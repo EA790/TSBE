@@ -24,6 +24,31 @@ export function feature_keys_json(): string;
 export function find_path_json(rows: string, start_x: number, start_y: number, goal_x: number, goal_y: number): string;
 
 /**
+ * Named wasm export for one workbench tool group.
+ */
+export function fs_tools(op: string, args_json: string): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function ik_tools(op: string, args_json: string): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function material_tools(op: string, args_json: string): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function mesh_tools(op: string, args_json: string): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function mocap_tools(op: string, args_json: string): string;
+
+/**
  * Builds a Recast navmesh and paths across it.
  *
  * Returns polygon count plus the centroid chain, so the UI can draw the route
@@ -32,10 +57,25 @@ export function find_path_json(rows: string, start_x: number, start_y: number, g
 export function navmesh_path_json(rows: string, from_x: number, from_z: number, to_x: number, to_z: number): string;
 
 /**
+ * Named wasm export for one workbench tool group.
+ */
+export function pixel_tools(op: string, args_json: string): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function rig_tools(op: string, args_json: string): string;
+
+/**
  * Runs every subsystem's checks and returns
  * `[{"key":"physics","name":"…","checks":12,"ok":true,"failures":[]}, …]`.
  */
 export function run_all_json(): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function sculpt_tools(op: string, args_json: string): string;
 
 /**
  * The 100 platform audio backends, grouped by platform with the routing order.
@@ -70,6 +110,13 @@ export function studio_device_measured_json(renderer: string, vendor: string, tr
  * here so the shell never re-implements the RTL language list.
  */
 export function studio_editor_json(document: string): string;
+
+/**
+ * Heap the Rust core holds in this webview: `{"ok":true,"wasm_bytes":N,"wasm_mb":M}`.
+ * The shell adds the JS heap (when `performance.memory` exists) to make the
+ * viewport's RAM figure; see `engine-shell/ui-kit/studio/memory.ts`.
+ */
+export function studio_memory_json(): string;
 
 /**
  * The start screen's rows, with the recent list the browser persisted.
@@ -137,6 +184,62 @@ export function studio_session_undo(): string;
 export function studio_session_visible(id: number, visible: boolean): string;
 
 /**
+ * Write the modelling mesh back onto the selected scene node.
+ */
+export function studio_wb_apply(): string;
+
+/**
+ * Route one Studio workbench operation (`ns`, `op`, JSON args) to Rust.
+ * Script lines and the build suite run against the live editing session.
+ */
+export function studio_wb_exec(ns: string, op: string, args_json: string): string;
+
+/**
+ * Modelling geometry: `[verts, tris, positions…, normals…, mask…, indices…]`.
+ */
+export function studio_wb_model_geometry(): Float32Array;
+
+/**
+ * Pixel-art sprite as raw RGBA (32 x 32).
+ */
+export function studio_wb_pixel_pixels(): Uint8Array;
+
+/**
+ * GGX-shaded material preview sphere as raw RGBA.
+ */
+export function studio_wb_preview_pixels(): Uint8Array;
+
+/**
+ * Copy the selected scene mesh into the modelling document.
+ */
+export function studio_wb_pull(): string;
+
+/**
+ * Painted texture as raw RGBA.
+ */
+export function studio_wb_texture_pixels(): Uint8Array;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function terminal_tools(op: string, args_json: string): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function texture_tools(op: string, args_json: string): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function tiles_tools(op: string, args_json: string): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function timeline_tools(op: string, args_json: string): string;
+
+/**
  * Number of assertions the core runs, so the UI gate can compare totals.
  */
 export function total_checks(): number;
@@ -151,6 +254,16 @@ export function ui_command_json(command: string, arg: string): string;
  */
 export function ui_surface_json(): string;
 
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function uv_tools(op: string, args_json: string): string;
+
+/**
+ * Named wasm export for one workbench tool group.
+ */
+export function vscript_tools(op: string, args_json: string): string;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
@@ -160,12 +273,21 @@ export interface InitOutput {
     readonly drop_sphere_json: (a: number, b: number, c: number) => void;
     readonly feature_keys_json: (a: number) => void;
     readonly find_path_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly fs_tools: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly ik_tools: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly material_tools: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly mesh_tools: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly mocap_tools: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly navmesh_path_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly pixel_tools: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly rig_tools: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly run_all_json: (a: number) => void;
+    readonly sculpt_tools: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly studio_audio_json: (a: number) => void;
     readonly studio_device_json: (a: number, b: number, c: number) => void;
     readonly studio_device_measured_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
     readonly studio_editor_json: (a: number, b: number, c: number) => void;
+    readonly studio_memory_json: (a: number) => void;
     readonly studio_menus_json: (a: number, b: number, c: number) => void;
     readonly studio_project_json: (a: number, b: number, c: number) => void;
     readonly studio_session_add: (a: number, b: number, c: number) => void;
@@ -190,9 +312,22 @@ export interface InitOutput {
     readonly studio_session_transform: (a: number, b: number, c: number, d: number) => void;
     readonly studio_session_undo: (a: number) => void;
     readonly studio_session_visible: (a: number, b: number, c: number) => void;
+    readonly studio_wb_apply: (a: number) => void;
+    readonly studio_wb_exec: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly studio_wb_model_geometry: (a: number) => void;
+    readonly studio_wb_pixel_pixels: (a: number) => void;
+    readonly studio_wb_preview_pixels: (a: number) => void;
+    readonly studio_wb_pull: (a: number) => void;
+    readonly studio_wb_texture_pixels: (a: number) => void;
+    readonly terminal_tools: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly texture_tools: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly tiles_tools: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly timeline_tools: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly total_checks: () => number;
     readonly ui_command_json: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly ui_surface_json: (a: number) => void;
+    readonly uv_tools: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly vscript_tools: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
     readonly __wbindgen_export: (a: number, b: number, c: number) => void;

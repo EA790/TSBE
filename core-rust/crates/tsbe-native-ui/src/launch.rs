@@ -85,6 +85,35 @@ pub fn launch_plan(path: &Path) -> Result<HostPlan, LaunchError> {
     Ok(HostPlan::from_settings(&settings))
 }
 
+/// Validates a settings document and writes it where [`resolve`] will read it
+/// on the next start. The document is parsed with the same `EditorSettings`
+/// the launcher uses, so a bad save is refused here instead of breaking the
+/// next start. Returns the host plan the document asks for.
+pub fn write_settings(path: &Path, text: &str) -> Result<HostPlan, LaunchError> {
+    let settings = EditorSettings::from_json(text)
+        .map_err(|error| LaunchError(format!("{}: {error}", path.display())))?;
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).map_err(|error| {
+                LaunchError(format!("cannot create {}: {error}", parent.display()))
+            })?;
+        }
+    }
+    // Write beside the target and rename, so a crash mid-write cannot leave a
+    // half-written settings file that fails the next launch.
+    let staging = path.with_extension("json.tmp");
+    std::fs::write(&staging, text)
+        .map_err(|error| LaunchError(format!("cannot write {}: {error}", staging.display())))?;
+    std::fs::rename(&staging, path)
+        .map_err(|error| LaunchError(format!("cannot replace {}: {error}", path.display())))?;
+    Ok(HostPlan::from_settings(&settings))
+}
+
+/// [`write_settings`] for the real settings file (`settings_path()`).
+pub fn save_settings_text(text: &str) -> Result<HostPlan, LaunchError> {
+    write_settings(&settings_path(), text)
+}
+
 /// The plan for this machine, with the reason it was chosen.
 pub fn resolve() -> (HostPlan, String) {
     let path = settings_path();
@@ -161,6 +190,29 @@ mod tests {
         assert_eq!(HostPlan::from_settings(&settings), HostPlan::WebView);
         settings.ui_host = UiHost::Native;
         assert_eq!(HostPlan::from_settings(&settings), HostPlan::Native);
+    }
+
+    #[test]
+    fn saved_settings_are_read_back_by_the_launcher() {
+        let path = temp("write");
+        let _ = std::fs::remove_file(&path);
+        let plan = write_settings(&path, r#"{"ui_host":"native","theme":"dark"}"#).expect("valid document");
+        assert_eq!(plan, HostPlan::Native);
+        assert_eq!(launch_plan(&path), Ok(HostPlan::Native), "the launcher reads what the panel saved");
+        // Switching back is the same write with a different value.
+        assert_eq!(write_settings(&path, r#"{"ui_host":"webview"}"#), Ok(HostPlan::WebView));
+        assert_eq!(launch_plan(&path), Ok(HostPlan::WebView));
+        // The staging file does not linger.
+        assert!(!path.with_extension("json.tmp").exists());
+    }
+
+    #[test]
+    fn a_bad_document_never_replaces_the_saved_one() {
+        let path = temp("write-bad");
+        write_settings(&path, r#"{"ui_host":"native"}"#).expect("seed");
+        let error = write_settings(&path, r#"{"ui_host":"qt"}"#).expect_err("junk is refused");
+        assert!(error.0.contains("editor_settings.json"), "{}", error.0);
+        assert_eq!(launch_plan(&path), Ok(HostPlan::Native), "the previous good file stays");
     }
 
     #[test]

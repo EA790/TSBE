@@ -12,6 +12,7 @@ import type { StudioAudio } from '../../core-bridge';
 import type { AssetRow, LogLine, ProfileState, SceneState } from '../../studio-bridge';
 import type { WorldStats } from './scene3d';
 import { AudioPanel } from './AudioPanel';
+import { formatRam, type RamReading } from './memory';
 
 export type BottomTab = 'console' | 'assets' | 'terminal' | 'script' | 'audio' | 'profiler';
 
@@ -237,13 +238,14 @@ export function Profiler({
   stats,
   profile,
   gpu,
-  ramMb,
+  ram,
   budget,
 }: {
   stats: WorldStats | null;
   profile: ProfileState | null;
   gpu: string;
-  ramMb: number | null;
+  /** Current app RAM reading; `ramMb` is null when this host exposes none. */
+  ram: RamReading | null;
   budget: number | null;
 }) {
   const running = stats && stats.fps > 0;
@@ -302,7 +304,9 @@ export function Profiler({
         <dt>Budget</dt>
         <dd>{budget ? `${budget.toLocaleString()} triangles / frame` : 'no device profile'}</dd>
         <dt>RAM</dt>
-        <dd>{ramMb ? `${ramMb.toLocaleString()} MB, reported by the browser` : 'not exposed'}</dd>
+        <dd>
+          {ram && ram.ramMb !== null ? `${formatRam(ram.ramMb)} — ${ram.label}` : 'not exposed by this host'}
+        </dd>
         <dt>Overlay</dt>
         <dd>
           <code>{profile ? profile.overlay : '—'}</code>
@@ -310,7 +314,9 @@ export function Profiler({
       </dl>
       <p className="dock-foot-note profiler-note">
         Percentiles are computed by <code>profiler::Capture</code> from frame times measured in this
-        viewport. RAM is the coarse figure <code>navigator.deviceMemory</code> allows; the GPU name
+        viewport. RAM is the memory this app is using right now: the process RSS read by the desktop
+        shell (sysinfo) or Android plugin, otherwise the JS heap plus the wasm heap the Rust core
+        reports — never <code>navigator.deviceMemory</code>, which is installed RAM. The GPU name
         comes from the WebGL debug renderer string. No driver counters are read.
       </p>
     </div>
@@ -324,7 +330,7 @@ export function BottomDock({
   stats,
   profile,
   gpu,
-  ramMb,
+  ram,
   budget,
   history,
   onCommand,
@@ -336,7 +342,7 @@ export function BottomDock({
   stats: WorldStats | null;
   profile: ProfileState | null;
   gpu: string;
-  ramMb: number | null;
+  ram: RamReading | null;
   budget: number | null;
   history: string[];
   onCommand: (line: string) => Promise<string>;
@@ -370,7 +376,7 @@ export function BottomDock({
         {tab === 'script' && <Script onCommand={onCommand} />}
         {tab === 'audio' && <AudioPanel audio={audio} onBack={() => onTab('console')} embedded />}
         {tab === 'profiler' && (
-          <Profiler stats={stats} profile={profile} gpu={gpu} ramMb={ramMb} budget={budget} />
+          <Profiler stats={stats} profile={profile} gpu={gpu} ram={ram} budget={budget} />
         )}
       </div>
     </section>

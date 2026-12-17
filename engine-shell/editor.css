@@ -370,9 +370,28 @@
   color: var(--s-dim);
 }
 
-.viewport-chip[data-tone='gold'] {
+.viewport-chip--api {
+  color: var(--s-muted);
+}
+
+/* `FPS · Frame ms · Triangles · RAM MB` in one chip; wraps on narrow viewports. */
+.viewport-hud {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+  row-gap: 0;
   color: var(--s-text);
   border-color: var(--s-line-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.viewport-hud > span[aria-hidden='true'] {
+  color: var(--s-muted);
+}
+
+.viewport-hud [data-field='ram'] {
+  color: var(--s-accent);
 }
 
 .viewport-hint {

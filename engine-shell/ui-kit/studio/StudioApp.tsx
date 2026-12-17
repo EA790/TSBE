@@ -227,7 +227,10 @@ export function StudioApp({ page, onNavigate, onOpen, onPlay, projectName, devic
       setEditorError(null);
       writeStored(EDITOR_STORAGE, canonical);
       setSavedEditor(clock());
-      return true;
+      // The document text goes back to the host hand-off, which on desktop
+      // writes editor_settings.json through the Tauri bridge so the launcher
+      // and this panel read the same choice.
+      return JSON.stringify(canonical);
     });
     say(result.message);
     return result.message;
@@ -699,7 +702,7 @@ export function StatusBar({
   ] ?? page;
   return (
     <footer className="status-bar" aria-label="Status">
-      <span className="status-item status-page" data-tone="gold">
+      <span className="status-item status-page">
         <i className="status-dot" aria-hidden="true" /> {pageLabel}
       </span>
       {detail && <span className="status-item status-detail">{detail}</span>}
@@ -718,7 +721,7 @@ export function StatusBar({
         )}
       </span>
       <span className="status-item status-profile">{report?.profile ?? 'not measured'}</span>
-      <span className="status-item status-core" data-tone="gold">CORE {core.toUpperCase()}</span>
+      <span className="status-item status-core">CORE {core.toUpperCase()}</span>
     </footer>
   );
 }

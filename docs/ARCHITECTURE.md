@@ -760,3 +760,29 @@ running them, not by describing them, before any of it is ported to Rust.
 The existing game remains the reference for behaviour and content shape. When a
 rule moves into TSBE, the TypeScript implementation is retired in the same change,
 not left to drift.
+
+## Studio native host and viewport HUD
+
+`editor_settings.json`'s `ui_host` (`webview` | `native`) is resolved at start by
+`tsbe-native-ui/src/launch.rs`. On desktop, `tsbe-native-ui` owns the egui
+painter and `window.rs` the X11 window; the Tauri shell (`desktop/src/main.rs`)
+branches to it before creating a webview and exposes:
+
+- `open_native_ui` — respawn `current_exe --native-ui` and exit the webview process,
+- `save_host_settings(text)` — validate with `EditorSettings::from_json` and
+  atomically replace the launcher's settings file (`write_settings`),
+- `process_memory_mb()` — current process RSS as JSON (`memory.rs`, sysinfo).
+
+On Android the same `NativeHost` is exposed through JNI
+(`tsbe-native-ui/src/jni_bridge.rs`, feature `jni`, `cdylib` lib): the Java
+`TsbeNativeHostPlugin` calls `nativeCreate`/`nativeFrame`/`nativeTouch` and
+blits RGBA bytes into a bitmap over the webview. Pointer and key rules live in
+`tsbe-native-ui/src/input.rs` so X11 and Android hit-test identically.
+
+The React hand-off lives in `engine-shell/ui-kit/studio/host-launch.ts`
+(`detectEnvironment`, `launchNativeHost`, `parseNativeMemory`,
+`nativeRamReader`). RAM and HUD formatting live in
+`engine-shell/ui-kit/studio/memory.ts`: native RSS → JS heap + wasm heap → wasm
+heap → dash. `tsbe-wasm` exports `studio_memory_json` for the wasm heap size.
+The viewport HUD in `EditorShell.tsx` renders `FPS · Frame ms · Triangles · RAM
+MB`; RAM is sampled on a 2 s interval.

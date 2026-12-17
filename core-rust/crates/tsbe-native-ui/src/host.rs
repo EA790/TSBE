@@ -80,6 +80,11 @@ impl NativeHost {
         self.shell.select(id)
     }
 
+    /// Read-only access to the shell, for status queries (last error, page).
+    pub fn shell(&self) -> &NativeShell {
+        &self.shell
+    }
+
     pub fn shell_mut(&mut self) -> &mut NativeShell {
         &mut self.shell
     }

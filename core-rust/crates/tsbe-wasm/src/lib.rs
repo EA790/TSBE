@@ -811,3 +811,144 @@ pub fn studio_session_saved() -> String {
         session_reply("", &session.scene_json())
     })
 }
+
+/* ------------------------------------------------------------- workbench */
+
+thread_local! {
+    static WORKBENCH: RefCell<Option<tsbe_studio::workbench::Workbench>> =
+        RefCell::new(None);
+}
+
+fn with_wb<T>(f: impl FnOnce(&mut tsbe_studio::workbench::Workbench) -> T) -> T {
+    WORKBENCH.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        if slot.is_none() {
+            *slot = Some(tsbe_studio::workbench::Workbench::new());
+        }
+        f(slot.as_mut().expect("workbench was just created"))
+    })
+}
+
+/// Route one Studio workbench operation (`ns`, `op`, JSON args) to Rust.
+/// Script lines and the build suite run against the live editing session.
+#[wasm_bindgen]
+pub fn studio_wb_exec(ns: &str, op: &str, args_json: &str) -> String {
+    let args = tsbe_studio::workbench::parse_args(args_json);
+    with_wb(|wb| {
+        let mut scene = |line: &str| -> Result<String, String> {
+            with_session(|session| session.run_command(line))
+        };
+        let mut checks = || -> (usize, usize, usize) {
+            let mut total = 0usize;
+            let mut failures = 0usize;
+            let mut features = 0usize;
+            for feature in tsbe_studio::studio_features() {
+                let mut c = tsbe_core::feature::Checks::new();
+                feature.run(&mut c);
+                total += c.total;
+                failures += c.failures.len();
+                features += 1;
+            }
+            (features, total, failures)
+        };
+        wb.exec(ns, op, &args, &mut scene, &mut checks)
+    })
+}
+
+/// Copy the selected scene mesh into the modelling document.
+#[wasm_bindgen]
+pub fn studio_wb_pull() -> String {
+    let mesh = with_session(|session| {
+        session
+            .selection
+            .filter(|id| session.meshes.contains_key(id))
+            .or_else(|| session.meshes.keys().next().copied())
+            .and_then(|id| session.meshes.get(&id).cloned())
+    });
+    match mesh {
+        Some(mesh) => with_wb(|wb| {
+            wb.pull(mesh);
+            format!("{{\"ok\":true,\"state\":{}}}", wb.model.state_json())
+        }),
+        None => session_error("the scene has no mesh to pull"),
+    }
+}
+
+/// Write the modelling mesh back onto the selected scene node.
+#[wasm_bindgen]
+pub fn studio_wb_apply() -> String {
+    with_wb(|wb| with_session(|session| wb.apply(session)))
+}
+
+/// Modelling geometry: `[verts, tris, positions…, normals…, mask…, indices…]`.
+#[wasm_bindgen]
+pub fn studio_wb_model_geometry() -> Vec<f32> {
+    with_wb(|wb| wb.model.geometry_buffer())
+}
+
+/// Painted texture as raw RGBA.
+#[wasm_bindgen]
+pub fn studio_wb_texture_pixels() -> Vec<u8> {
+    with_wb(|wb| wb.model.texture_pixels())
+}
+
+/// GGX-shaded material preview sphere as raw RGBA.
+#[wasm_bindgen]
+pub fn studio_wb_preview_pixels() -> Vec<u8> {
+    with_wb(|wb| wb.model.preview_pixels())
+}
+
+/// Pixel-art sprite as raw RGBA (32 x 32).
+#[wasm_bindgen]
+pub fn studio_wb_pixel_pixels() -> Vec<u8> {
+    with_wb(|wb| wb.anim.pixel_pixels())
+}
+
+macro_rules! tool_export {
+    ($name:ident, $ns:literal) => {
+        /// Named wasm export for one workbench tool group.
+        #[wasm_bindgen]
+        pub fn $name(op: &str, args_json: &str) -> String {
+            studio_wb_exec($ns, op, args_json)
+        }
+    };
+}
+
+tool_export!(mesh_tools, "mesh");
+tool_export!(sculpt_tools, "sculpt");
+tool_export!(uv_tools, "uv");
+tool_export!(texture_tools, "texture");
+tool_export!(material_tools, "material");
+tool_export!(timeline_tools, "timeline");
+tool_export!(rig_tools, "rig");
+tool_export!(ik_tools, "ik");
+tool_export!(mocap_tools, "mocap");
+tool_export!(tiles_tools, "tiles");
+tool_export!(pixel_tools, "pixel");
+tool_export!(fs_tools, "fs");
+tool_export!(terminal_tools, "term");
+tool_export!(vscript_tools, "vscript");
+
+/// Bytes of linear memory the wasm core currently has committed (64 KiB pages).
+fn wasm_heap_bytes() -> u64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        core::arch::wasm32::memory_size(0) as u64 * 65_536
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        0
+    }
+}
+
+/// Heap the Rust core holds in this webview: `{"ok":true,"wasm_bytes":N,"wasm_mb":M}`.
+/// The shell adds the JS heap (when `performance.memory` exists) to make the
+/// viewport's RAM figure; see `engine-shell/ui-kit/studio/memory.ts`.
+#[wasm_bindgen]
+pub fn studio_memory_json() -> String {
+    let bytes = wasm_heap_bytes();
+    format!(
+        "{{\"ok\":true,\"wasm_bytes\":{bytes},\"wasm_mb\":{:.2}}}",
+        bytes as f64 / (1024.0 * 1024.0)
+    )
+}

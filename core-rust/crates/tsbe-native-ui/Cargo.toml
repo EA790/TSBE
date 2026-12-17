@@ -9,11 +9,22 @@ license = "MIT"
 egui = { version = "0.29", default-features = false, features = ["default_fonts"] }
 tsbe-studio = { path = "../tsbe-studio" }
 x11rb = { version = "0.13", optional = true }
+# Process memory for the viewport RAM figure (desktop shell + native screen).
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+# JNI entry points for the Android build (`--no-default-features --features jni`).
+jni = { version = "0.21", optional = true }
+
+[lib]
+# `cdylib` so the Android build produces `libtsbe_native.so` for `System.loadLibrary`;
+# `rlib` keeps the crate usable as a workspace dependency everywhere else.
+crate-type = ["rlib", "cdylib"]
 
 [features]
 default = ["x11"]
 x11 = ["dep:x11rb"]
+jni = ["dep:jni"]
 
 [[bin]]
 name = "tsbe-studio-native"
 path = "src/bin/native.rs"
+required-features = ["x11"]
