@@ -29,8 +29,7 @@ pub fn process_ram_mb() -> f64 {
     );
     system
         .process(pid)
-        .map(|process| process.memory() as f64 / BYTES_PER_MB)
-        .unwrap_or(0.0)
+        .map_or(0.0, |process| process.memory() as f64 / BYTES_PER_MB)
 }
 
 /// The same reading as the JSON reply the Tauri command forwards:

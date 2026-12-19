@@ -164,6 +164,12 @@ pub struct ModelState {
     history: Vec<String>,
 }
 
+impl Default for ModelState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ModelState {
     pub fn new() -> ModelState {
         let mesh = subdivided_cube(2.0, 10);
@@ -639,16 +645,16 @@ impl ModelState {
                     if w <= 0.0 || self.mask[i] >= 0.5 {
                         continue;
                     }
-                    for k in 0..3 {
-                        plane[k] += normals[i][k] * w;
+                    for (slot, normal) in plane.iter_mut().zip(normals[i]) {
+                        *slot += normal * w;
                     }
                 }
                 let len = (plane[0] * plane[0] + plane[1] * plane[1] + plane[2] * plane[2]).sqrt();
                 if len > 1e-6 {
-                    for k in 0..3 {
-                        plane[k] /= len;
-                        // Lay clay along the averaged normal of the dab, flattening
-                        // the patch toward the brush plane first.
+                    // Lay clay along the averaged normal of the dab, flattening
+                    // the patch toward the brush plane first.
+                    for slot in &mut plane {
+                        *slot /= len;
                     }
                     for i in 0..n {
                         let p = previous[i];
@@ -919,7 +925,7 @@ fn checker_image(size: usize, a: [u8; 4], b: [u8; 4], cell: usize) -> Image {
     let mut pixels = Vec::with_capacity(size * size);
     for y in 0..size {
         for x in 0..size {
-            let dark = ((x / cell) + (y / cell)) % 2 == 0;
+            let dark = ((x / cell) + (y / cell)).is_multiple_of(2);
             pixels.push(if dark { a } else { b });
         }
     }
@@ -1020,7 +1026,7 @@ fn cylinder(size: f32, seg: usize) -> Mesh {
         let j1 = (j + 1) % seg;
         faces.push(vec![j as u32, j1 as u32, s + j1 as u32, s + j as u32]);
     }
-    faces.push((0..seg).map(|j| (s + j as u32)).collect());
+    faces.push((0..seg).map(|j| s + j as u32).collect());
     faces.push((0..seg).rev().map(|j| j as u32).collect());
     let mut mesh = Mesh { positions, faces };
     orient_outward(&mut mesh);
@@ -1230,7 +1236,7 @@ fn box_project(mesh: &Mesh) -> UvMap {
 
     // Union faces across shared edges when their normals agree.
     let mut parent: Vec<usize> = (0..n_faces).collect();
-    fn find(parent: &mut Vec<usize>, x: usize) -> usize {
+    fn find(parent: &mut [usize], x: usize) -> usize {
         let mut x = x;
         while parent[x] != x {
             parent[x] = parent[parent[x]];
@@ -1319,13 +1325,12 @@ fn merge_verts(mesh: &mut Mesh, verts: &[usize]) {
     }
     let mut c = [0.0f32; 3];
     for &i in &uniq {
-        for k in 0..3 {
-            c[k] += mesh.positions[i][k];
+        for (slot, value) in c.iter_mut().zip(mesh.positions[i]) {
+            *slot += value;
         }
     }
-    for k in 0..3 {
-        c[k] /= uniq.len() as f32;
-    }
+    let count = uniq.len() as f32;
+    c = c.map(|value| value / count);
     // Every selected vertex moves to the centroid; faces keep only the first
     // one, and the leftovers are coincident so `weld` can drop them.
     for &i in &uniq {

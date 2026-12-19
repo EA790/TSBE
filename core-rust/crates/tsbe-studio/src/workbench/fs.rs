@@ -151,6 +151,12 @@ fn level_name(level: Level) -> &'static str {
     }
 }
 
+impl Default for FsState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FsState {
     pub fn new() -> FsState {
         let mut log = Log::new(200);
@@ -247,13 +253,6 @@ impl FsState {
             Ok("/".into())
         } else {
             Ok(parts.join("/"))
-        }
-    }
-
-    fn dir_of(&self, path: &str) -> String {
-        match path.rfind('/') {
-            Some(i) => path[..i].to_string(),
-            None => "/".into(),
         }
     }
 
@@ -530,7 +529,7 @@ impl FsState {
                 if self.is_dir(&path) {
                     return Err(format!("{path} is a folder"));
                 }
-                self.files.entry(path.clone()).or_insert_with(String::new);
+                self.files.entry(path.clone()).or_default();
                 self.touch();
                 Ok(format!("touched {path}"))
             }

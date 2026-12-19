@@ -63,13 +63,11 @@ impl AndroidHost {
     /// A touch in surface pixels. The Java side scales the view's pixels to
     /// the frame it asked for, so x/y are already in the frame's coordinates.
     fn touch(&mut self, x: f32, y: f32) -> bool {
-        let px = x.max(0.0).min(self.width as f32 - 1.0).round() as u16;
-        let py = y.max(0.0).min(self.height as f32 - 1.0).round() as u16;
+        // `width` and `height` are clamped to at least the minimum surface, so
+        // the clamp bounds are always ordered and `clamp` cannot panic.
+        let px = x.clamp(0.0, self.width as f32 - 1.0).round() as u16;
+        let py = y.clamp(0.0, self.height as f32 - 1.0).round() as u16;
         apply_click(&mut self.host, px, py)
-    }
-
-    fn memory_mb(&self) -> f64 {
-        process_ram_mb()
     }
 }
 
@@ -236,7 +234,7 @@ mod tests {
         assert_eq!(tiny.len(), MIN_WIDTH * MIN_HEIGHT * 4);
         let large = host.frame(800, 600).expect("large frame");
         assert_eq!(large.len(), 800 * 600 * 4);
-        assert!(host.memory_mb() > 0.0, "process RSS is available to JNI");
+        assert!(process_ram_mb() > 0.0, "process RSS is available to JNI");
     }
 
     #[test]

@@ -189,10 +189,14 @@ impl Bsp {
         if polys.is_empty() {
             return;
         }
-        if self.nodes[idx].plane.is_none() {
-            self.nodes[idx].plane = Some(polys[0].plane);
-        }
-        let plane = self.nodes[idx].plane.expect("plane was just ensured");
+        let plane = match self.nodes[idx].plane {
+            Some(plane) => plane,
+            None => {
+                let plane = polys[0].plane;
+                self.nodes[idx].plane = Some(plane);
+                plane
+            }
+        };
         let mut front: Vec<Poly> = Vec::new();
         let mut back: Vec<Poly> = Vec::new();
         let mut coplanar_front: Vec<Poly> = Vec::new();
@@ -494,6 +498,14 @@ fn repair_t_junctions(mesh: &mut Mesh) {
 }
 
 #[cfg(test)]
+impl Mesh {
+    /// Test helper: every vertex sits inside the given box.
+    fn offsets_within(&self, bound: f32) -> bool {
+        self.positions.iter().all(|p| p.iter().all(|v| v.abs() <= bound))
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -547,12 +559,5 @@ mod tests {
         let vi = signed_volume(&i);
         assert!((va + vb - (vu + vi)).abs() < 0.03, "volumes: {va}+{vb} vs {vu}+{vi}");
         assert!(vu > va && vi > 0.5 && vi < vb);
-    }
-}
-
-impl Mesh {
-    /// Test helper: every vertex sits inside the given box.
-    fn offsets_within(&self, bound: f32) -> bool {
-        self.positions.iter().all(|p| p.iter().all(|v| v.abs() <= bound))
     }
 }

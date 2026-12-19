@@ -114,7 +114,9 @@ fn validate(frame: &NativeFrame) -> Result<(), HostError> {
 pub enum HostChoice {
     /// The React shell in a webview. The string says why.
     WebView(String),
-    Native(NativeHost),
+    /// The native egui screen. Boxed because a running host carries the whole
+    /// shell and last frame, which would otherwise size every `HostChoice`.
+    Native(Box<NativeHost>),
 }
 
 impl HostChoice {
@@ -140,7 +142,7 @@ pub fn start_host(session: Session, requested: UiHost, width: usize, height: usi
     match requested {
         UiHost::WebView => HostChoice::WebView("selected in settings".into()),
         UiHost::Native => match NativeHost::open(session, width, height) {
-            Ok(host) => HostChoice::Native(host),
+            Ok(host) => HostChoice::Native(Box::new(host)),
             Err(error) => HostChoice::WebView(format!("fell back: {error}")),
         },
     }

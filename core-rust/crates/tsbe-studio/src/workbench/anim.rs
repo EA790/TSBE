@@ -155,6 +155,12 @@ pub struct AnimState {
     pub pixel_rev: u32,
 }
 
+impl Default for AnimState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AnimState {
     pub fn new() -> AnimState {
         let mut clip = Clip::new("Turntable");
@@ -564,7 +570,7 @@ impl AnimState {
                 if p.len() < 3 {
                     return err("skin needs a point [x, y, z]");
                 }
-                let point = RVec::new(p[0] as f32, p[1] as f32, p[2] as f32);
+                let point = RVec::new(p[0], p[1], p[2]);
                 let rest = self.rig.world_transforms();
                 let posed = self.posed_transforms();
                 // Delta transforms: pose * inverse(bind). Bind bones only carry
@@ -895,7 +901,7 @@ impl AnimState {
                 let x = arg_i(args, "x", -1);
                 let y = arg_i(args, "y", -1);
                 let kind = arg_i(args, "kind", 0).clamp(0, TILE_KINDS.len() as i64 - 1) as u8;
-                let radius = arg_i(args, "size", 1).clamp(1, 5) as i64;
+                let radius = arg_i(args, "size", 1).clamp(1, 5);
                 if x < 0 || y < 0 || x as usize >= self.tiles.cols || y as usize >= self.tiles.rows {
                     return err("paint position is outside the tilemap");
                 }
@@ -1354,7 +1360,7 @@ mod tests {
         let state = a.exec("tiles", "state", &args("{}"));
         assert!(state.contains("\"cols\":24") && state.contains("\"kinds\":[\"Empty\",\"Grass\",\"Stone\",\"Water\",\"Sand\"]"));
         let kinds: Vec<u8> = a.tiles.tiles.clone();
-        assert!(kinds.iter().any(|k| *k == 1) && kinds.iter().any(|k| *k == 3), "generated map has grass and water");
+        assert!(kinds.contains(&1) && kinds.contains(&3), "generated map has grass and water");
         let painted = a.exec("tiles", "paint", &args("{\"x\":2,\"y\":3,\"kind\":2,\"size\":3}"));
         assert!(painted.contains("\"ok\":true"));
         let idx = |x: usize, y: usize| y * a.tiles.cols + x;

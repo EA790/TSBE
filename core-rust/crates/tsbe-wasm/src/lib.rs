@@ -485,16 +485,16 @@ pub fn studio_editor_json(document: &str) -> String {
 
 thread_local! {
     static STUDIO_SESSION: RefCell<Option<tsbe_studio::studio_session::Session>> =
-        RefCell::new(None);
+        const { RefCell::new(None) };
 }
 
 fn with_session<T>(f: impl FnOnce(&mut tsbe_studio::studio_session::Session) -> T) -> T {
     STUDIO_SESSION.with(|slot| {
         let mut slot = slot.borrow_mut();
-        if slot.is_none() {
-            *slot = Some(tsbe_studio::studio_session::Session::new_project("Untitled"));
-        }
-        f(slot.as_mut().expect("session was just created"))
+        let session = slot.get_or_insert_with(|| {
+            tsbe_studio::studio_session::Session::new_project("Untitled")
+        });
+        f(session)
     })
 }
 
@@ -816,16 +816,14 @@ pub fn studio_session_saved() -> String {
 
 thread_local! {
     static WORKBENCH: RefCell<Option<tsbe_studio::workbench::Workbench>> =
-        RefCell::new(None);
+        const { RefCell::new(None) };
 }
 
 fn with_wb<T>(f: impl FnOnce(&mut tsbe_studio::workbench::Workbench) -> T) -> T {
     WORKBENCH.with(|slot| {
         let mut slot = slot.borrow_mut();
-        if slot.is_none() {
-            *slot = Some(tsbe_studio::workbench::Workbench::new());
-        }
-        f(slot.as_mut().expect("workbench was just created"))
+        let workbench = slot.get_or_insert_with(tsbe_studio::workbench::Workbench::new);
+        f(workbench)
     })
 }
 

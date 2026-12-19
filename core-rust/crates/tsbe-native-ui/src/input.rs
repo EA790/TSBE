@@ -7,14 +7,27 @@
 use crate::host::NativeHost;
 use crate::shell::Page;
 
+/// First rail button's top edge, below the 44 px top bar.
+const RAIL_TOP: f32 = 52.0;
+/// Vertical pitch between rail buttons.
+const RAIL_PITCH: f32 = 40.0;
+/// The rail is 48 px wide; anything at or right of it is the hierarchy list.
+const RAIL_WIDTH: u16 = 48;
+
 /// Which action a pointer or key event maps to. Pure, so it is testable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UiInput {
+    /// Close the native window (Escape, q).
     Close,
+    /// Move to the next page (Tab, m).
     NextPage,
+    /// Move to the previous page (Shift).
     PreviousPage,
+    /// Pointer press at surface pixel `(x, y)`.
     Click { x: u16, y: u16 },
+    /// Surface resize request.
     Resize { width: u16, height: u16 },
+    /// Key or event with no binding.
     Ignore,
 }
 
@@ -32,21 +45,20 @@ pub fn map_key(keysym: u32) -> UiInput {
 /// Applies a click to the shell: a hierarchy row selects, the rail changes page.
 pub fn apply_click(host: &mut NativeHost, x: u16, y: u16) -> bool {
     let shell = host.shell_mut();
-    if x < 48 {
-        // The rail: three 32 px buttons starting at y = 52.
-        let top = 52.0;
-        let slot = (f32::from(y) - top) / 40.0;
+    if x < RAIL_WIDTH {
+        // The rail: three 32 px buttons starting at RAIL_TOP.
+        let slot = (f32::from(y) - RAIL_TOP) / RAIL_PITCH;
         let page = match slot.floor() as i32 {
             0 => Some(Page::Scene),
             1 => Some(Page::Materials),
             2 => Some(Page::Log),
             _ => None,
         };
-        if let Some(page) = page {
-            shell.page = page;
-            return true;
-        }
-        return false;
+        let Some(page) = page else {
+            return false;
+        };
+        shell.page = page;
+        return true;
     }
     let hit = shell
         .row_rects()
