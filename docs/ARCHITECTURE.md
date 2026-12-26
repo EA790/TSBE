@@ -748,8 +748,9 @@ Each milestone ends with a report before the next begins.
 
 ## 11. Relationship to this repository
 
-This folder is local-only. `_engine/` is listed in the repository `.gitignore`,
-so nothing here is committed or pushed. Stories of Empires continues to run on its
+This folder is tracked in the game repository alongside the game and mirrored to
+`github.com/EA790/TSBE`. Signing material (`keys/`), generated wasm (`core-rust/pkg/`)
+and Cargo target directories stay gitignored. Stories of Empires continues to run on its
 hand-written TypeScript/Canvas stack; TSBE is developed beside it and will only be
 adopted once the binding and determinism tests justify it.
 

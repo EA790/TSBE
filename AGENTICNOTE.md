@@ -37,9 +37,9 @@ narrative-strategy game built on top of it — a deterministic historical world 
 Rust core, a React interface, native packaging for Android/Windows/Linux, and a Canvas 2D
 story mode (the "Story Tree") about real historical figures whose choices are sourced
 from public-domain texts. The engine lives in `_engine/TSBE/`; the game lives in `src/` and
-`data/`. The two are deliberately separate (`_engine/` is gitignored in the game repo;
-TSBE is pushed to its own GitHub repo), and the game adopts engine pieces only when the
-binding and determinism tests justify it.
+`data/`. `_engine/TSBE/` is tracked in the game repo and mirrored to its own GitHub repo
+(`EA790/TSBE`); the engine is still developed as a separate layer, and the game adopts
+engine pieces only when the binding and determinism tests justify it.
 
 Brand slogan: **"If it fits, then continue."** Mascot: an orange cat riding a bicycle whose
 frame carries a V12 engine. The engine's public description: *"The Engine That is
@@ -342,9 +342,9 @@ Current split of responsibilities:
   screenshots, C#/Java gameplay libraries, Tauri packaging pipeline.
 - **Adoption rule** (`docs/ARCHITECTURE.md` §11): the existing game remains the reference
   for behaviour and content shape. When a rule moves into TSBE, the TypeScript
-  implementation is retired in the same change, not left to drift. `_engine/` is listed in
-  the game repo's `.gitignore`, so nothing under `_engine/` is committed to
-  `Empire-Ledger`; TSBE is developed beside the game and pushed to `EA790/TSBE`.
+  implementation is retired in the same change, not left to drift. `_engine/TSBE/` is
+  tracked in the game repo (`Empire-Ledger`) and mirrored to `EA790/TSBE`; engine signing
+  material (`keys/`) and generated wasm (`core-rust/pkg/`) stay gitignored.
 
 ## 2.2 The roster [V] + one [O] addition
 
@@ -863,7 +863,7 @@ endings per character"** (§2.7).
 |---|---|---|
 | **Vulkan draw (Phase 9 / roadmap Phase 3)** | Shaders compiled to SPIR-V, headers vendored, device code not written; no Vulkan command buffer recorded; software + GL 3.2 fallbacks draw | Vulkan device/swapchain/pipeline/command-buffer path that renders a frame where a device exists and falls back with a stated reason where it doesn't |
 | **Studio 6 pages** | Viewport exists; Terminal and Script are partial dock tabs; Modeling, Animation, Files, full Code Editor pages missing; Rail has Home/Projects/Settings only | The six-page workbench (Viewport, Modeling, Animation, Files, Terminal, Code Editor) in React, backed by the existing Rust workbench namespaces |
-| **Stories migration to TSBE** | Game still runs on its own TypeScript/Canvas stack; `_engine/` is gitignored in the game repo; TSBE adopted only when binding and determinism tests justify it; retiring a TS rule happens in the same change that moves it into TSBE | TSBE binding + determinism tests passing, then rules moved into TSBE with the TS implementation retired in the same change; `tsbe-content` and `tsbe-sim` are planned crates, not present |
+| **Stories migration to TSBE** | Game still runs on its own TypeScript/Canvas stack; the engine is tracked at `_engine/TSBE/` but adopted only when binding and determinism tests justify it; retiring a TS rule happens in the same change that moves it into TSBE | TSBE binding + determinism tests passing, then rules moved into TSBE with the TS implementation retired in the same change; `tsbe-content` and `tsbe-sim` are planned crates, not present |
 | **Multiplayer (Phase 10 / roadmap Phase 4)** | Planned; deterministic lockstep, rollback, transport | Not started in code |
 | **Advanced AI (Phase 11 / roadmap Phase 5)** | Planned; behaviour trees, utility scoring, navigation queries | Nav (Recast, A*) and scoring exist; behaviour-tree/utility system does not |
 | **Audio/Animation (Phase 12 / roadmap Phase 6)** | Planned; mixing, skeletal animation, blending | Game has procedural Web Audio; catalog has 20/50 animation/mocap rows implemented; engine phase not started |
@@ -922,7 +922,7 @@ endings per character"** (§2.7).
   tools/                              ← author_*.py, validate_stories.py, story_readme.py, assign_ending_requirements.py, expand_world.py, add_americas.py, git-push.sh
   tests/                              ← Vitest (treeLayout.test.ts, audio, ...), 351 tests / 25 files
   engine-shell/                       ← React Studio shell (ui-kit/studio/*.tsx, studio-bridge.ts, wasm/)
-  _engine/TSBE/                       ← ENGINE ROOT (gitignored in game repo; own repo EA790/TSBE)
+  _engine/TSBE/                       ← ENGINE ROOT (tracked in game repo; mirrored to EA790/TSBE)
     AGENTICNOTE.md                    ← this file
     README.md, docs/ARCHITECTURE.md, AGENTS.md, SKILL.md, PHASE_7_PROMPTS.md
     core-rust/{Cargo.toml, rust-toolchain.toml, crates/, scripts/build-wasm.sh}
@@ -930,7 +930,7 @@ endings per character"** (§2.7).
     gameplay-csharp/Tsbe.Gameplay{,.Tests}
     gameplay-java/src/main/java/sh/tsbe/fallback, build.sh, README.md
     build/                            ← run-build.ts, version.ts, keystore.ts, targets-types.ts
-    games/ apps/ ui/ web/ fetch/ skills/ portfolio/ desktop/ apps/ tools/ keys/ (gitignored)
+    games/ apps/ ui/ web/ fetch/ skills/ portfolio/ desktop/ apps/ tools/  (keys/ and core-rust/pkg/ gitignored)
   _agent_docs/                        ← CURRENT_STATE.md, ROADMAP_2M.md, FEATURE_CATALOG.md, TSBE_PLAN.md, ANDROID_BUILD.md
   artifacts/tsbe-studio.apk           ← signed release APK
   brand/svg/, android/, mobile/, public/, uploads/
@@ -984,23 +984,27 @@ checks). Tauri desktop needs WebKitGTK/GTK; Android needs the NDK (see
 
 ## 7.3 Repositories and pushing
 
-- **Game repo:** `git@github.com:EA790/Empire-Ledger.git`, branch `main`. Has pre-existing
-  uncommitted changes and untracked `engine-shell/`; **do not commit it unless the owner
-  asks**. Pushing uses a repo-scoped deploy key in `.secrets/` (gitignored; see `GITHUB.md`)
-  via `sh tools/git-push.sh`.
-- **Engine repo:** `git@github.com:EA790/TSBE.git`, branch `main` (currently `29a806e`,
-  previous `f0cb3ab`). The workspace `_engine/TSBE/` is synced to a clone and pushed from
-  there, commit identity `Eiad Mosbah <eiada4282@gmail.com>`.
-- **This file** (`_engine/TSBE/AGENTICNOTE.md`) lives in the workspace engine tree. If the
-  owner wants it inside the TSBE repo as well, mirror it into the clone and push; the game
-  repo ignores `_engine/`.
+- **Game repo:** `git@github.com:EA790/Empire-Ledger.git`, branch `main`. Carries the game,
+  `engine-shell/`, the Android project and `_engine/TSBE/` (engine tracked since
+  2026-12-26). `origin` is configured for SSH; pushing uses the repo-scoped deploy key in
+  `.secrets/` through `ssh -F .secrets/ssh_config` (see `tools/git-push.sh`, `GITHUB.md`).
+  Commit and push only when the owner asks.
+- **Engine repo:** `git@github.com:EA790/TSBE.git`, branch `main` (history: `f0cb3ab`,
+  `29a806e`, `e367f8a` = first AGENTICNOTE push). `_engine/TSBE/` is mirrored to a clone of
+  this repo and pushed from there; the TSBE repo also carries `engine-shell/`,
+  `studio.html`, `tests/` and `docs/screenshots/` at its root. Commit identity
+  `Eiad Mosbah <eiada4282@gmail.com>`.
+- **This file** (`_engine/TSBE/AGENTICNOTE.md`) is tracked in both repos: under
+  `_engine/TSBE/` in the game repo and at the root of `EA790/TSBE`. Update both when it
+  changes.
 - Never commit `node_modules`, `dist`, `dist-studio`, `target`, `core-rust/pkg`, `keys/`,
   `*.jks`, `keystore.properties`, `.env*` (details in §4.8).
 
 ## 7.4 Decisions worth remembering
 
-- Engine root is `_engine/TSBE/`; the game stays in `src/` + `data/`; `_engine/` is
-  gitignored in the game repo; TSBE pushes to its own repo.
+- Engine root is `_engine/TSBE/`; the game stays in `src/` + `data/`; the engine is
+  tracked in the game repo and mirrored to its own repo (`EA790/TSBE`). Signing keys and
+  generated wasm stay out of both.
 - Story endings gate on **stats**, not talent; gates live in `requires.stats`; UI shows
   `LOCKED · NEEDS <stat>`.
 - Tree geometry lives in `treeLayout.ts`, not the scene; default zoom from `focusTransform`
